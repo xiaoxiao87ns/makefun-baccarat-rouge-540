@@ -1,11 +1,12 @@
 // Baccarat Rouge 540: Write the Home Recipe — entry program (Node 22, standard library only).
-// The entry is the recipe text in recipe.md beside this file: an original inspired-by
-// home formula recreating the scent's public notes (saffron and jasmine on top,
-// amberwood and ambergris in the heart, fir balsam, cedar, sugar cane, ambroxan
-// and oakmoss in the base) with materials, proportions, blending order, dilution,
-// maceration and wearing/storage notes. This program hands it in: it copies
-// recipe.md to the output directory and writes dossier.json, the summary the
-// judge reads. Deterministic: same input files, same output, no network.
+// The contest gate reads /output/entry.txt: UTF-8 text of 1–1000 characters.
+// entry.txt beside this file is that judged text — a condensed inspired-by
+// home recipe (materials and sourcing, ml/drop proportions for a 30 ml batch
+// at 20%, blending order, dilution, maceration and wearing/storage notes).
+// recipe.md is the full-length reference version of the same formula.
+// This program copies entry.txt to the output directory as the main output
+// (plus recipe.md and dossier.json for reviewers). Deterministic: same
+// input files, same output, no network.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
@@ -17,10 +18,11 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-const recipePath = join(here, 'recipe.md');
-const recipe = readFileSync(recipePath, 'utf8');
+const entry = readFileSync(join(here, 'entry.txt'), 'utf8');
+const recipe = readFileSync(join(here, 'recipe.md'), 'utf8');
 
 mkdirSync(out, { recursive: true });
+writeFileSync(join(out, 'entry.txt'), entry);
 writeFileSync(join(out, 'recipe.md'), recipe);
 
 const dossier = {
@@ -47,9 +49,11 @@ const dossier = {
     oakmoss_absolute: 0.15,
   },
   maceration_weeks: '2-3, dark and cool, shaken daily in week one',
+  entry_chars: [...entry].length,
+  entry_sha256: createHash('sha256').update(entry, 'utf8').digest('hex'),
   recipe_sha256: createHash('sha256').update(recipe, 'utf8').digest('hex'),
   recipe_bytes: Buffer.byteLength(recipe, 'utf8'),
 };
 
 writeFileSync(join(out, 'dossier.json'), JSON.stringify(dossier, null, 2) + '\n');
-console.log(`wrote ${join(out, 'recipe.md')} and ${join(out, 'dossier.json')}`);
+console.log(`wrote ${join(out, 'entry.txt')} (${dossier.entry_chars} chars), recipe.md and dossier.json`);
